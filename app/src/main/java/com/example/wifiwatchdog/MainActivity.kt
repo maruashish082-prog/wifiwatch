@@ -1,10 +1,12 @@
 package com.example.wifiwatchdog
 
+import android.Manifest
 import android.app.Activity
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.graphics.Color
 import android.graphics.drawable.GradientDrawable
+import android.os.Build
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
@@ -52,20 +54,37 @@ class MainActivity : Activity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContentView(buildUi())
+
+        // Shizuku connects a little after launch. Ask for permission as soon as it is connected,
+        // because checkSelfPermission() cannot run before then.
+        try {
+            Shizuku.addBinderReceivedListenerSticky { requestShizukuPermission() }
+        } catch (e: Throwable) {
+            // Shizuku classes unavailable; the status line explains it
+        }
+
+        // Android 13+ hides foreground-service notifications unless this is granted
+        if (Build.VERSION.SDK_INT >= 33 &&
+            checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
+        ) {
+            requestPermissions(arrayOf(Manifest.permission.POST_NOTIFICATIONS), 1)
+        }
     }
 
     override fun onResume() {
         super.onResume()
-        // Ask Shizuku for permission if it is running but not yet granted
+        requestShizukuPermission()
+        handler.post(ticker)
+    }
+
+    private fun requestShizukuPermission() {
         try {
-            // Throws if the Shizuku service is not running; the catch below handles that.
-            if (Shizuku.checkSelfPermission() != PackageManager.PERMISSION_GRANTED) {
+            if (WifiController.shizukuState() == ShizukuState.NO_PERMISSION) {
                 Shizuku.requestPermission(0)
             }
         } catch (e: Throwable) {
             // Shizuku not available; the status line explains it
         }
-        handler.post(ticker)
     }
 
     override fun onPause() {
@@ -190,19 +209,28 @@ class MainActivity : Activity() {
 
     private fun refresh() {
         val on = WatchdogService.running
-        val hasShizuku = WifiController.hasShizuku()
 
         val accent = if (on) colorGreen else colorGrey
         statusDot.background = shape(accent, oval = true)
         statusText.text = if (on) "Monitoring is ON" else "Monitoring is OFF"
         statusText.setTextColor(accent)
 
-        shizukuText.text = if (hasShizuku) {
-            "Shizuku: ready"
-        } else {
-            "Shizuku: not ready. Start Shizuku and allow this app."
+        when (WifiController.shizukuState()) {
+            ShizukuState.READY -> {
+                shizukuText.text = "Shizuku: ready"
+                shizukuText.setTextColor(colorGreen)
+            }
+            ShizukuState.NO_PERMISSION -> {
+                shizukuText.text = "Shizuku is running, but this app is not allowed yet. " +
+                    "Tap Allow in the Shizuku prompt, or open Shizuku > Apps and allow Wi-Fi Watchdog."
+                shizukuText.setTextColor(colorRed)
+            }
+            ShizukuState.NOT_RUNNING -> {
+                shizukuText.text = "Shizuku is not running. Open the Shizuku app and start it " +
+                    "(Wireless debugging), then come back here."
+                shizukuText.setTextColor(colorRed)
+            }
         }
-        shizukuText.setTextColor(if (hasShizuku) colorGreen else colorRed)
 
         toggleButton.text = if (on) "Stop monitoring" else "Start monitoring"
         toggleButton.background = shape(if (on) colorRed else colorBlue, radiusDp = 10)
