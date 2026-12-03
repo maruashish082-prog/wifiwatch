@@ -33,4 +33,6 @@ android {
 dependencies {
     // Shizuku API: lets the app run "svc wifi enable/disable" with shell privileges (no root)
     implementation("dev.rikka.shizuku:api:13.1.5")
+    // Provider class referenced by the manifest; it lives in a separate artifact
+    implementation("dev.rikka.shizuku:provider:13.1.5")
 }
