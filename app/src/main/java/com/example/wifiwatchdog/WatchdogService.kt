@@ -38,10 +38,14 @@ class WatchdogService : Service() {
     private val wifiCallback = object : ConnectivityManager.NetworkCallback() {
         override fun onAvailable(network: Network) {
             wifiNetwork = network
+            EventLog.add(this@WatchdogService, "Wi-Fi connected")
         }
 
         override fun onLost(network: Network) {
-            if (wifiNetwork == network) wifiNetwork = null
+            if (wifiNetwork == network) {
+                wifiNetwork = null
+                EventLog.add(this@WatchdogService, "Wi-Fi DISCONNECTED")
+            }
         }
     }
 
@@ -65,6 +69,8 @@ class WatchdogService : Service() {
         } else {
             startForeground(NOTIF_ID, notif)
         }
+
+        EventLog.add(this, "Monitoring started (every ${intervalMs() / 1000} s)")
 
         cm.registerNetworkCallback(
             NetworkRequest.Builder().addTransportType(NetworkCapabilities.TRANSPORT_WIFI).build(),
@@ -97,6 +103,7 @@ class WatchdogService : Service() {
                 failures = 0
             } else {
                 failures++
+                EventLog.add(this, "No internet on Wi-Fi (failed check $failures of $FAILS_BEFORE_RESTART)")
                 if (failures >= FAILS_BEFORE_RESTART) {
                     failures = 0
                     restartWifi()
@@ -121,13 +128,16 @@ class WatchdogService : Service() {
     private fun restartWifi() {
         notifManager.notify(NOTIF_ID, buildNotification("No internet on Wi-Fi. Restarting Wi-Fi..."))
         if (!WifiController.hasShizuku()) {
+            EventLog.add(this, "Wi-Fi restart skipped: Shizuku not ready")
             notifManager.notify(NOTIF_ID, buildNotification("Shizuku not running or not allowed"))
             return
         }
+        EventLog.add(this, "Restarting Wi-Fi (off, then on)")
         WifiController.setWifi(false)
         Thread.sleep(5000)
         WifiController.setWifi(true)
         Thread.sleep(20000)  // give Wi-Fi time to reconnect
+        EventLog.add(this, "Wi-Fi restart finished")
         notifManager.notify(NOTIF_ID, buildNotification("Monitoring Wi-Fi"))
     }
 
@@ -149,6 +159,7 @@ class WatchdogService : Service() {
         } catch (e: Exception) {
             // already unregistered
         }
+        EventLog.add(this, "Monitoring stopped")
         super.onDestroy()
     }
 
