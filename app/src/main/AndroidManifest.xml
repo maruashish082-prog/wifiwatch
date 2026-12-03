@@ -36,5 +36,13 @@
                 android:value="Checks Wi-Fi internet access on a user-set interval" />
         </service>
 
+        <!-- Shizuku delivers its binder to the app through this provider; without it the app never sees Shizuku -->
+        <provider
+            android:name="rikka.shizuku.ShizukuProvider"
+            android:authorities="${applicationId}.shizuku"
+            android:multiprocess="false"
+            android:enabled="true"
+            android:exported="true" />
+
     </application>
 </manifest>
