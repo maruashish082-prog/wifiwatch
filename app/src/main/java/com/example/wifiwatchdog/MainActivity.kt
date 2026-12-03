@@ -60,12 +60,12 @@ class MainActivity : Activity() {
         super.onResume()
         // Ask Shizuku for permission if it is running but not yet granted
         try {
-            if (Shizuku.pingBinary() &&
-                Shizuku.checkSelfPermission() != android.content.pm.PackageManager.PERMISSION_GRANTED
-            ) {
+            // Throws if the Shizuku service is not running; the catch below handles that.
+            if (Shizuku.checkSelfPermission() != android.content.pm.PackageManager.PERMISSION_GRANTED) {
                 Shizuku.requestPermission(0)
             }
-        } catch (_: Throwable) {
+        } catch (e: Throwable) {
+            // Shizuku not available; the status line explains it
         }
         refresh()
     }

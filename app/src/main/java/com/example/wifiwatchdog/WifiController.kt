@@ -10,9 +10,9 @@ import rikka.shizuku.Shizuku
  */
 object WifiController {
 
+    /** checkSelfPermission() throws when the Shizuku service is not running; the catch reports that as false. */
     fun hasShizuku(): Boolean = try {
-        Shizuku.pingBinary() &&
-            Shizuku.checkSelfPermission() == PackageManager.PERMISSION_GRANTED
+        Shizuku.checkSelfPermission() == PackageManager.PERMISSION_GRANTED
     } catch (e: Throwable) {
         false
     }

@@ -136,7 +136,7 @@ class WatchdogService : Service() {
         return builder
             .setContentTitle("Wi-Fi Watchdog")
             .setContentText(text)
-            .setSmallIcon(android.R.drawable.stat_sys_wifi)
+            .setSmallIcon(android.R.drawable.stat_notify_sync)
             .setOngoing(true)
             .build()
     }
@@ -146,7 +146,8 @@ class WatchdogService : Service() {
         worker?.interrupt()
         try {
             cm.unregisterNetworkCallback(wifiCallback)
-        } catch (_: Exception) {
+        } catch (e: Exception) {
+            // already unregistered
         }
         super.onDestroy()
     }
